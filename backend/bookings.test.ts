@@ -74,6 +74,16 @@ describe('Запись на звонок', () => {
     await book('2026-12-14T09:30:00+01:00', { callTypeId: 'short' }).expect(201)
   })
 
+  it('допускает запись, которая начинается ровно в конце занятого интервала', async () => {
+    const { api, book } = await setup(60)
+    await api.post('/api/owner/call-types').send({ id: 'short', title: 'Короткий', durationMinutes: 30 }).expect(201)
+
+    await book('2026-12-14T09:00:00+01:00', { callTypeId: 'short' }).expect(201)
+    await book('2026-12-14T09:30:00+01:00').expect(201)
+    const overlap = await book('2026-12-14T10:00:00+01:00', { callTypeId: 'short' }).expect(409)
+    expect(overlap.body.error.code).toBe('SLOT_TAKEN')
+  })
+
   it('из конкурентных запросов на пересекающиеся интервалы создаёт ровно одну запись', async () => {
     const { api, book } = await setup(60)
     const responses = await Promise.all([

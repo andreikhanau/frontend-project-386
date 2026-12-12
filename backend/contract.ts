@@ -9,7 +9,7 @@ const addFormats: typeof import('ajv-formats').default = createRequire(import.me
 
 interface MediaType { schema?: unknown }
 interface ResponseObject {
-  headers?: Record<string, { required?: boolean }>
+  headers?: Record<string, { required?: boolean; schema?: unknown }>
   content?: Record<string, MediaType>
 }
 interface Operation {
@@ -72,24 +72,44 @@ export function expectContract(method: string, pathTemplate: string, response: C
   const label = `${operation.operationId} ${status}`
   if (!declared) throw new Error(`${label}: код ответа не объявлен в контракте`)
 
+  const responsePointer = ['paths', pathTemplate, method.toLowerCase(), 'responses', status]
   for (const [name, header] of Object.entries(declared.headers ?? {})) {
-    if (header.required && response.headers[name.toLowerCase()] === undefined) {
-      throw new Error(`${label}: нет обязательного заголовка ${name}`)
+    const value = response.headers[name.toLowerCase()]
+    if (value === undefined) {
+      if (header.required) throw new Error(`${label}: нет обязательного заголовка ${name}`)
+      continue
+    }
+    if (header.schema) {
+      validate(`${documentId}#/${pointer(...responsePointer, 'headers', name, 'schema')}`, value, `${label} ${name}`)
     }
   }
-  if (declared.content?.['application/json']?.schema) {
-    validate(`${documentId}#/${pointer('paths', pathTemplate, method.toLowerCase(), 'responses', status,
-      'content', 'application/json', 'schema')}`, response.body, label)
+
+  const contentType = String(response.headers['content-type'] ?? '')
+  if (!declared.content) {
+    if (contentType !== '') throw new Error(`${label}: контракт не объявляет тело, а сервер вернул ${contentType}`)
+  } else {
+    if (!contentType.startsWith('application/json')) {
+      throw new Error(`${label}: ожидался application/json, получен «${contentType}»`)
+    }
+    if (!declared.content['application/json']) {
+      throw new Error(`${label}: контракт не объявляет application/json для этого ответа`)
+    }
+    validate(`${documentId}#/${pointer(...responsePointer, 'content', 'application/json', 'schema')}`,
+      response.body, label)
   }
   observed.add(label)
 }
 
 /** Служебные ответы маршрутизации описаны в контракте отдельными моделями. */
-export function expectServiceError(model: 'RouteNotFound' | 'MethodNotAllowed', response: ContractResponse) {
+export function expectServiceError(
+  model: 'RouteNotFound' | 'MethodNotAllowed',
+  response: ContractResponse,
+  allow?: string,
+) {
   const status = model === 'RouteNotFound' ? 404 : 405
   if (response.status !== status) throw new Error(`${model}: ожидался код ${status}, получен ${response.status}`)
-  if (model === 'MethodNotAllowed' && response.headers.allow === undefined) {
-    throw new Error('MethodNotAllowed: нет заголовка Allow')
+  if (model === 'MethodNotAllowed' && response.headers.allow !== allow) {
+    throw new Error(`MethodNotAllowed: ожидался Allow «${allow}», получен «${response.headers.allow}»`)
   }
   // Модель описывает ответ целиком, поэтому тело лежит в поле body.
   validate(`${documentId}#/components/schemas/${model}`, { body: response.body }, model)

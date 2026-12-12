@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Temporal } from '@js-temporal/polyfill'
 import request from 'supertest'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
 import type { CalendarConfiguration } from './calendarConfig.js'
 import { declaredResponses, expectContract, expectServiceError, observed } from './contract.js'
@@ -28,10 +28,6 @@ function setup() {
 }
 
 describe('Ответы сервера совпадают с контрактом OpenAPI', () => {
-  afterAll(() => {
-    expect([...observed].sort()).toEqual(declaredResponses())
-  })
-
   it('типы звонков и профиль', async () => {
     const { api } = setup()
     expectContract('GET', ownerCallTypes, await api.get(ownerCallTypes))
@@ -79,6 +75,12 @@ describe('Ответы сервера совпадают с контрактом
   it('служебные ошибки маршрутизации', async () => {
     const { api } = setup()
     expectServiceError('RouteNotFound', await api.get('/api/missing'))
-    expectServiceError('MethodNotAllowed', await api.delete(bookings))
+    expectServiceError('MethodNotAllowed', await api.delete(bookings), 'POST')
+    expectServiceError('MethodNotAllowed', await api.put(ownerCallTypes), 'GET, HEAD, POST')
+  })
+
+  // Тесты файла выполняются по порядку: к этому моменту каждый ответ уже получен.
+  it('получены все объявленные в контракте ответы, кроме 500', () => {
+    expect([...observed].sort()).toEqual(declaredResponses())
   })
 })
