@@ -5,7 +5,6 @@
 
 ### Features
 
-* создание и выбор типа звонка, профиль Владельца и выбор свободного слота ([50b17b0](https://github.com/andreikhanau/frontend-project-386/commit/50b17b0fb1b57e4e377deec8bcc67b80d41c8186))
 * создание и выбор типа звонка, профиль Владельца и выбор свободного слота ([586226f](https://github.com/andreikhanau/frontend-project-386/commit/586226f42c52940e7da81ea85441d7274d06790d)), closes [#21](https://github.com/andreikhanau/frontend-project-386/issues/21) [#22](https://github.com/andreikhanau/frontend-project-386/issues/22)
 
 ## [0.3.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.2.0...v0.3.0) (2026-09-26)
