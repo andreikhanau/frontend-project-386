@@ -20,7 +20,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "generate": "tsp compile spec/main.tsp --config spec/tspconfig.yaml --output-dir .generated-api && node scripts/generate-api.mjs"
+    "generate": "tsp compile spec/main.tsp --config spec/tspconfig.yaml --output-dir .generated-api && node scripts/generate-api.mjs",
+    "check:generated": "node scripts/check-generated.mjs",
+    "check": "npm run check:generated && npm run lint && npm run build && npm test"
   },
   "dependencies": {
     "@js-temporal/polyfill": "0.5.1",
