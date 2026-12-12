@@ -74,6 +74,33 @@ import { createApp } from './app'     // ❌ TS2835
 - `feat!:` / `BREAKING CHANGE:` — major
 - также `test:`, `docs:`, `chore:`, `refactor:`
 
+Коммит реализации ссылается на тикет, который он выполняет: номер в заголовке,
+`Closes #N` в теле, если коммит закрывает тикет.
+
+```
+feat: запись на свободный слот (#12)
+
+Closes #12
+```
+
+## Контракт и генерация
+
+Источник истины API — `spec/main.tsp`. Порядок изменения: правка TypeSpec →
+`npm run generate` → код сервера и клиента.
+
+Генерируемые пути — **не править руками**, только через `npm run generate`:
+
+| Путь | Что там |
+|---|---|
+| `docs/api/openapi.yaml` | OpenAPI 3.1 |
+| `src/api/generated/` | клиентский SDK (Hey API) |
+| `backend/generated/` | серверные типы и JSON Schema тел запросов |
+
+Артефакты коммитятся. `npm run check` (и CI) повторяет генерацию и падает,
+если файлы изменились или появились новые. Клиент обращается к API только через
+`src/api/generated` с `apiClient` из `src/api/client.ts`, ручной `fetch` к `/api`
+не пишем. `backend/contract.test.ts` сверяет ответы сервера с OpenAPI.
+
 ## Соглашения
 
 - Тексты интерфейса и README — русский; имена файлов, переменных, компонентов —
