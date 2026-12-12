@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import type { Temporal } from '@js-temporal/polyfill'
 import express, { type Response } from 'express'
 import type { Calendar } from './calendarConfig.js'
@@ -26,7 +25,7 @@ export function createCallTypesRouter(calendar: Calendar, store: Store, now: () 
   router.route('/owner/call-types')
     .get(list)
     .post(express.json({ strict: false }), (req, res) => {
-      const body = trimFields(req.body, ['title'])
+      const body = trimFields(req.body, ['id', 'title'])
       if (!validateCallType(body)) {
         const response: CreateCallTypeErrors[422] = {
           error: {
@@ -39,9 +38,17 @@ export function createCallTypesRouter(calendar: Calendar, store: Store, now: () 
         return
       }
 
-      const callType: CallType = { ...body, id: randomUUID() }
+      if (callTypes.has(body.id)) {
+        const response: CreateCallTypeErrors[409] = {
+          error: { code: 'CALL_TYPE_EXISTS', message: 'Тип звонка с таким идентификатором уже есть.' },
+        }
+        res.status(409).json(response)
+        return
+      }
+
+      const callType: CallType = body
       callTypes.set(callType.id, callType)
-      res.location(`/api/public/call-types/${callType.id}`).status(201).json(callType)
+      res.location(`/api/public/call-types/${encodeURIComponent(callType.id)}`).status(201).json(callType)
     })
     .all(methodNotAllowed('GET, HEAD, POST'))
 

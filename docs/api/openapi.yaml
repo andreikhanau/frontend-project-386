@@ -125,6 +125,32 @@ paths:
                       not: {}
                 unevaluatedProperties:
                   not: {}
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - CALL_TYPE_EXISTS
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
         '422':
           description: Client error
           content:
@@ -593,10 +619,13 @@ components:
     CallType:
       type: object
       required:
+        - id
         - title
         - durationMinutes
-        - id
       properties:
+        id:
+          $ref: '#/components/schemas/CallTypeId'
+          description: Внешние пробелы удаляются до проверки. Уникален среди типов звонков.
         title:
           $ref: '#/components/schemas/ShortText'
           description: Внешние пробелы удаляются до проверки.
@@ -604,13 +633,14 @@ components:
           type: string
         durationMinutes:
           $ref: '#/components/schemas/DurationMinutes'
-        id:
-          $ref: '#/components/schemas/CallTypeId'
       unevaluatedProperties:
         not: {}
     CallTypeId:
       type: string
       minLength: 1
+      maxLength: 64
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+      description: 'Идентификатор типа звонка, который задаёт Владелец: строчные латинские буквы, цифры и дефисы между ними.'
     CreateBooking:
       type: object
       required:
@@ -634,9 +664,13 @@ components:
     CreateCallType:
       type: object
       required:
+        - id
         - title
         - durationMinutes
       properties:
+        id:
+          $ref: '#/components/schemas/CallTypeId'
+          description: Внешние пробелы удаляются до проверки. Уникален среди типов звонков.
         title:
           $ref: '#/components/schemas/ShortText'
           description: Внешние пробелы удаляются до проверки.

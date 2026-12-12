@@ -18,7 +18,7 @@ async function setup(durationMinutes = 30) {
   const clock = { now: monday }
   const api = request(createApp({ configuration, now: () => clock.now }))
   const created = await api.post('/api/owner/call-types')
-    .send({ title: 'Звонок', durationMinutes }).expect(201)
+    .send({ id: 'call', title: 'Звонок', durationMinutes }).expect(201)
   const callTypeId: string = created.body.id
 
   function book(start: string, overrides: Record<string, unknown> = {}) {
@@ -33,7 +33,7 @@ describe('Запись на звонок', () => {
   it('подтверждает запись в часовом поясе сервиса и убирает пересекающиеся слоты любого типа', async () => {
     const { api, callTypeId, book } = await setup(60)
     const short = await api.post('/api/owner/call-types')
-      .send({ title: 'Короткий', durationMinutes: 30 }).expect(201)
+      .send({ id: 'short', title: 'Короткий', durationMinutes: 30 }).expect(201)
 
     const confirmed = await book('2026-12-14T08:00:00Z', {
       guestName: '  Иван  ',
@@ -56,6 +56,17 @@ describe('Запись на звонок', () => {
       guestName: 'Иван',
       guestEmail: 'ivan@example.com',
     }])
+  })
+
+  it('допускает примыкание и отклоняет пересечение с записью другого типа', async () => {
+    const { api, book } = await setup(60)
+    await api.post('/api/owner/call-types').send({ id: 'short', title: 'Короткий', durationMinutes: 30 }).expect(201)
+
+    await book('2026-12-14T09:00:00+01:00').expect(201)
+    const overlap = await book('2026-12-14T09:30:00+01:00', { callTypeId: 'short' }).expect(409)
+    expect(overlap.body.error.code).toBe('SLOT_TAKEN')
+    await book('2026-12-14T10:00:00+01:00', { callTypeId: 'short' }).expect(201)
+    await book('2026-12-14T10:30:00+01:00', { callTypeId: 'short' }).expect(201)
   })
 
   it('из конкурентных запросов на пересекающиеся интервалы создаёт ровно одну запись', async () => {

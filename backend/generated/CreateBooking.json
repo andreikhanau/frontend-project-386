@@ -30,7 +30,10 @@
     "$defs": {
         "CallTypeId": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Идентификатор типа звонка, который задаёт Владелец: строчные латинские буквы, цифры и дефисы между ними."
         },
         "Timestamp": {
             "type": "string",

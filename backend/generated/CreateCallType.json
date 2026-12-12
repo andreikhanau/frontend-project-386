@@ -3,6 +3,10 @@
     "$id": "CreateCallType.json",
     "type": "object",
     "properties": {
+        "id": {
+            "$ref": "#/$defs/CallTypeId",
+            "description": "Внешние пробелы удаляются до проверки. Уникален среди типов звонков."
+        },
         "title": {
             "$ref": "#/$defs/ShortText",
             "description": "Внешние пробелы удаляются до проверки."
@@ -15,6 +19,7 @@
         }
     },
     "required": [
+        "id",
         "title",
         "durationMinutes"
     ],
@@ -22,6 +27,13 @@
         "not": {}
     },
     "$defs": {
+        "CallTypeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Идентификатор типа звонка, который задаёт Владелец: строчные латинские буквы, цифры и дефисы между ними."
+        },
         "ShortText": {
             "type": "string",
             "minLength": 1,
