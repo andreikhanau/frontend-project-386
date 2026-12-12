@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### Features
+
+* создание и выбор типа звонка, профиль Владельца и выбор свободного слота ([586226f](https://github.com/andreikhanau/frontend-project-386/commit/586226f42c52940e7da81ea85441d7274d06790d)), closes [#21](https://github.com/andreikhanau/frontend-project-386/issues/21) [#22](https://github.com/andreikhanau/frontend-project-386/issues/22)
+
 ## [0.3.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.2.0...v0.3.0) (2026-09-26)
 
 
