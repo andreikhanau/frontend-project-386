@@ -12,6 +12,7 @@ type Submission =
   | { status: 'error'; message: string; details?: FieldError[] }
 
 const fieldNames: Record<string, string> = {
+  id: 'Идентификатор',
   title: 'Название',
   description: 'Описание',
   durationMinutes: 'Длительность',
@@ -41,6 +42,7 @@ function OwnerPage() {
         client: apiClient,
         signal: controller.signal,
         body: {
+          id: String(fields.get('id')),
           title: String(fields.get('title')),
           durationMinutes: duration === '' ? Number.NaN : Number(duration),
           ...(description === '' ? {} : { description }),
@@ -80,6 +82,13 @@ function OwnerPage() {
               Название
               <input name="title" />
             </label>
+            <label>
+              Идентификатор
+              <input name="id" aria-describedby="call-type-id-hint" autoCapitalize="none" spellCheck={false} />
+            </label>
+            <p id="call-type-id-hint" className={styles.hint}>
+              Часть адреса страницы записи: строчные латинские буквы, цифры и дефисы, например intro-call.
+            </p>
             <label>
               Описание
               <textarea name="description" rows={3} />

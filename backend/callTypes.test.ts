@@ -11,14 +11,19 @@ describe('Типы звонков', () => {
     await api.get(catalog).expect(200, [])
 
     const created = await api.post(ownerList)
-      .send({ title: '  Вводный звонок  ', description: '', durationMinutes: 45 })
+      .send({ id: ' intro-call ', title: '  Вводный звонок  ', description: '', durationMinutes: 45 })
       .expect(201)
 
-    const callType = { id: created.body.id, title: 'Вводный звонок', description: '', durationMinutes: 45 }
+    const callType = { id: 'intro-call', title: 'Вводный звонок', description: '', durationMinutes: 45 }
     expect(created.body).toEqual(callType)
     expect(created.headers.location).toBe(`${catalog}/${callType.id}`)
     await api.get(created.headers.location).expect(200, callType)
     await api.get(catalog).expect(200, [callType])
+    await api.get(ownerList).expect(200, [callType])
+
+    const duplicate = await api.post(ownerList)
+      .send({ id: 'intro-call', title: 'Другой', durationMinutes: 30 }).expect(409)
+    expect(duplicate.body.error.code).toBe('CALL_TYPE_EXISTS')
     await api.get(ownerList).expect(200, [callType])
   })
 
@@ -29,10 +34,14 @@ describe('Типы звонков', () => {
     expect(malformed.body.error.code).toBe('INVALID_JSON')
 
     for (const body of [
-      { title: '   ', durationMinutes: 30 },
-      { title: 'Звонок', durationMinutes: '30' },
-      { title: 'Звонок', durationMinutes: 481 },
-      { title: 'Звонок', durationMinutes: 30, extra: true },
+      { id: 'call', title: '   ', durationMinutes: 30 },
+      { id: 'call', title: 'Звонок', durationMinutes: '30' },
+      { id: 'call', title: 'Звонок', durationMinutes: 481 },
+      { id: 'call', title: 'Звонок', durationMinutes: 30, extra: true },
+      { title: 'Звонок', durationMinutes: 30 },
+      { id: 'Intro Call', title: 'Звонок', durationMinutes: 30 },
+      { id: 'intro--call', title: 'Звонок', durationMinutes: 30 },
+      { id: 'a'.repeat(65), title: 'Звонок', durationMinutes: 30 },
     ]) {
       const invalid = await api.post(ownerList).send(body).expect(422)
       expect(invalid.body.error.code).toBe('VALIDATION_FAILED')

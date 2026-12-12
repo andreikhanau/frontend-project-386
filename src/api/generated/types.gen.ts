@@ -10,14 +10,20 @@ export type BookingConfirmation = Slot & {
 
 export type CallType = {
     /**
+     * Внешние пробелы удаляются до проверки. Уникален среди типов звонков.
+     */
+    id: CallTypeId;
+    /**
      * Внешние пробелы удаляются до проверки.
      */
     title: ShortText;
     description?: string;
     durationMinutes: DurationMinutes;
-    id: CallTypeId;
 };
 
+/**
+ * Идентификатор типа звонка, который задаёт Владелец: строчные латинские буквы, цифры и дефисы между ними.
+ */
 export type CallTypeId = string;
 
 export type CreateBooking = {
@@ -34,6 +40,10 @@ export type CreateBooking = {
 };
 
 export type CreateCallType = {
+    /**
+     * Внешние пробелы удаляются до проверки. Уникален среди типов звонков.
+     */
+    id: CallTypeId;
     /**
      * Внешние пробелы удаляются до проверки.
      */
@@ -183,6 +193,18 @@ export type CreateCallTypeErrors = {
     400: {
         error: {
             code: 'INVALID_JSON';
+            /**
+             * Понятное пользователю сообщение на русском языке.
+             */
+            message: string;
+        };
+    };
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: {
+        error: {
+            code: 'CALL_TYPE_EXISTS';
             /**
              * Понятное пользователю сообщение на русском языке.
              */

@@ -103,7 +103,7 @@ describe('Публичный профиль и слоты', () => {
     let now = Temporal.Instant.from('2026-12-14T09:09:00+01:00')
     const api = request(createApp({ configuration, now: () => now }))
     const created = await api.post('/api/owner/call-types')
-      .send({ title: 'Вводный звонок', durationMinutes: 45 }).expect(201)
+      .send({ id: 'intro', title: 'Вводный звонок', durationMinutes: 45 }).expect(201)
     const path = `${created.headers.location}/slots`
     const first = await api.get(path).expect(200).expect('Cache-Control', 'no-store')
     expect(first.body[0]).toEqual({

@@ -46,6 +46,12 @@
   font: inherit;
 }
 
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .form textarea {
   resize: vertical;
 }

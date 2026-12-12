@@ -9,7 +9,10 @@ using TypeSpec.JsonSchema;
 @service(#{ title: "Календарь звонков" })
 namespace CallCalendar;
 
+@doc("Идентификатор типа звонка, который задаёт Владелец: строчные латинские буквы, цифры и дефисы между ними.")
 @minLength(1)
+@maxLength(64)
+@pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
 scalar CallTypeId extends string;
 
 @minLength(1)
@@ -29,6 +32,8 @@ scalar Timestamp extends offsetDateTime;
 
 @jsonSchema
 model CreateCallType {
+  @doc("Внешние пробелы удаляются до проверки. Уникален среди типов звонков.")
+  id: CallTypeId;
   @doc("Внешние пробелы удаляются до проверки.")
   title: ShortText;
   description?: string;
@@ -37,7 +42,6 @@ model CreateCallType {
 
 model CallType {
   ...CreateCallType;
-  id: CallTypeId;
 }
 
 model Profile {
@@ -93,6 +97,7 @@ model HttpError<Status extends int32, Code extends string> {
 
 alias InvalidJson = HttpError<400, "INVALID_JSON">;
 alias CallTypeNotFound = HttpError<404, "CALL_TYPE_NOT_FOUND">;
+alias CallTypeExists = HttpError<409, "CALL_TYPE_EXISTS">;
 alias SlotTaken = HttpError<409, "SLOT_TAKEN">;
 alias BookingRejected = HttpError<422,
   "SLOT_STARTED" | "SLOT_OUTSIDE_WINDOW" |
@@ -140,7 +145,8 @@ op listOwnerCallTypes(): CallType[] | InternalError;
 @operationId("createCallType")
 @route("/api/owner/call-types")
 @post
-op createCallType(@body body: CreateCallType): CreatedCallType | InvalidJson | ValidationFailed | InternalError;
+op createCallType(@body body: CreateCallType):
+  CreatedCallType | InvalidJson | CallTypeExists | ValidationFailed | InternalError;
 
 @operationId("listOwnerBookings")
 @route("/api/owner/bookings")

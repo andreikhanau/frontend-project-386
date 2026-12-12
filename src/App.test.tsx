@@ -174,7 +174,7 @@ describe('Каталог типов звонков', () => {
     vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
       if (request.method === 'GET') return Response.json(saved ? [callType] : [])
       expect(new URL(request.url).pathname).toBe('/api/owner/call-types')
-      expect(await request.json()).toEqual({ title: callType.title, durationMinutes: 30 })
+      expect(await request.json()).toEqual({ id: callType.id, title: callType.title, durationMinutes: 30 })
 
       if (++attempts === 1) {
         return Response.json({
@@ -189,11 +189,14 @@ describe('Каталог типов звонков', () => {
 
     const title = screen.getByRole('textbox', { name: 'Название' })
     const duration = screen.getByRole('spinbutton', { name: /Длительность/ })
+    const id = screen.getByRole('textbox', { name: 'Идентификатор' })
     await user.type(title, callType.title)
+    await user.type(id, callType.id)
     await user.type(duration, '30')
     await user.click(screen.getByRole('button', { name: 'Создать' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте поля типа звонка.')
     expect(title).toHaveValue(callType.title)
+    expect(id).toHaveValue(callType.id)
     expect(duration).toHaveValue(30)
 
     await user.click(screen.getByRole('button', { name: 'Создать' }))
