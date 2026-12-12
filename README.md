@@ -49,6 +49,7 @@ npm run start:server # запуск собранного бэкенда (пос�
 npm run lint         # проверка кода линтером
 npm test             # прогон тестов
 npm run generate     # обновить артефакты из TypeSpec
+npm run check        # все обязательные проверки (их же запускает CI)
 ```
 
 После `npm run dev` откройте [страницу Владельца](http://localhost:5173/owner),
@@ -156,8 +157,8 @@ npm run test:watch # watch-режим
 ### `.github/workflows/ci.yml`
 
 Прогоняется на push в любую ветку, на тегах, при PR и вручную.
-После `npm ci` проверяет повторную генерацию API, затем выполняет
-`npm run lint`, `npm test` и `npm run build` на Node 22.
+После `npm ci` выполняет `npm run check` на Node 22: повторную генерацию API
+без расхождений, `lint`, сборку с `typecheck` и тесты.
 
 ### `.github/workflows/release-please.yml`
 

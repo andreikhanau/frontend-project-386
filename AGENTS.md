@@ -31,9 +31,12 @@ npm run typecheck  # tsc по обоим tsconfig
 npm run lint       # eslint .
 npm test           # vitest run
 npm run build      # typecheck + сборка бэкенда и клиента
+npm run generate   # артефакты из TypeSpec: OpenAPI, SDK, серверные типы
+npm run check      # все обязательные проверки, их же запускает CI
 ```
 
-Перед коммитом запускай `npm run build`: `lint` и `test` ошибки типов не ловят.
+Перед коммитом запускай `npm run check`: дрейф генерации, `lint`, сборка с
+`typecheck` и тесты. По отдельности `lint` и `test` ошибки типов не ловят.
 
 ## Импорты в backend
 
