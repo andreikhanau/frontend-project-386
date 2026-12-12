@@ -1,11 +1,50 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { apiClient } from '../api/client'
-import { createCallType, listOwnerCallTypes, type FieldError } from '../api/generated'
+import {
+  createCallType,
+  listOwnerBookings,
+  listOwnerCallTypes,
+  type CallType,
+  type FieldError,
+} from '../api/generated'
 import { useApiQuery } from '../api/useApiQuery'
 import CallTypeSummary from '../components/CallTypeSummary'
+import { intervalLabel } from '../components/slotTime'
 import styles from './OwnerPage.module.css'
 
 const loadCallTypes = (signal: AbortSignal) => listOwnerCallTypes({ client: apiClient, signal })
+const loadBookings = (signal: AbortSignal) => listOwnerBookings({ client: apiClient, signal })
+
+function OwnerBookings({ callTypes }: { readonly callTypes: readonly CallType[] }) {
+  const { state, reload } = useApiQuery(loadBookings)
+  const titles = new Map(callTypes.map(({ id, title }) => [id, title]))
+
+  return (
+    <section className={styles.panel} aria-labelledby="owner-bookings">
+      <h2 id="owner-bookings">Предстоящие записи</h2>
+      {state.status === 'loading' && <p role="status">Загружаем записи…</p>}
+      {state.status === 'error' && (
+        <>
+          <p role="alert" className={styles.error}>{state.message}</p>
+          <button type="button" onClick={reload}>Обновить записи</button>
+        </>
+      )}
+      {state.status === 'ready' && (state.data.length === 0 ? (
+        <p>Записей пока нет.</p>
+      ) : (
+        <ul className={styles.list}>
+          {state.data.map((booking) => (
+            <li key={booking.start}>
+              <h3>{titles.get(booking.callTypeId) ?? booking.callTypeId}</h3>
+              <p>{intervalLabel(booking)}</p>
+              <p>{booking.guestName}, <a href={`mailto:${booking.guestEmail}`}>{booking.guestEmail}</a></p>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </section>
+  )
+}
 
 type Submission =
   | { status: 'idle' | 'saving' | 'saved' }
@@ -138,6 +177,7 @@ function OwnerPage() {
           ))}
         </section>
       </div>
+      <OwnerBookings callTypes={state.status === 'ready' ? state.data : []} />
     </section>
   )
 }

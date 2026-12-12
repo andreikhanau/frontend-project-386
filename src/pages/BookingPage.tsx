@@ -85,7 +85,7 @@ function SelectedCallType({ callTypeId }: { readonly callTypeId: string }) {
         <>
           <PublicProfile />
           <CallTypeSummary callType={state.data} />
-          <SlotPicker callTypeId={callTypeId} />
+          <SlotPicker callType={state.data} />
         </>
       )}
       {state.status === 'error' && (

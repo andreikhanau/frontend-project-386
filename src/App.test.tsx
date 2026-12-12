@@ -172,7 +172,9 @@ describe('Каталог типов звонков', () => {
     let saved = false
     let attempts = 0
     vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
-      if (request.method === 'GET') return Response.json(saved ? [callType] : [])
+      if (request.method === 'GET') {
+        return Response.json(saved && request.url.endsWith('/call-types') ? [callType] : [])
+      }
       expect(new URL(request.url).pathname).toBe('/api/owner/call-types')
       expect(await request.json()).toEqual({ id: callType.id, title: callType.title, durationMinutes: 30 })
 
@@ -248,3 +250,132 @@ describe('Выбор времени звонка', () => {
     expect(await screen.findByRole('radio', { name: '02:30 UTC+02:00' })).toBeInTheDocument()
   })
 })
+
+describe('Запись на звонок', () => {
+  const callType = { id: 'intro', title: 'Вводный звонок', durationMinutes: 30 }
+  const slots = [
+    { start: '2026-12-14T09:00:00+01:00', end: '2026-12-14T09:30:00+01:00' },
+    { start: '2026-12-14T09:30:00+01:00', end: '2026-12-14T10:00:00+01:00' },
+  ]
+
+  function stubApi(onBooking: (body: unknown) => Response) {
+    const slotRequests = { count: 0 }
+    vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+      const { pathname } = new URL(request.url)
+      if (pathname.endsWith('/profile')) return Response.json(profile)
+      if (pathname.endsWith('/slots')) {
+        slotRequests.count++
+        return Response.json(slotRequests.count === 1 ? slots : slots.slice(1))
+      }
+      if (pathname === '/api/public/bookings') return onBooking(await request.json())
+      return Response.json(callType)
+    }))
+    return slotRequests
+  }
+
+  async function fillForm(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('radio', { name: '09:00' }))
+    await user.type(screen.getByRole('textbox', { name: 'Имя' }), 'Иван')
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ivan@example.com')
+    await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  }
+
+  it('отправляет выбранный слот с именем и email и показывает подтверждение', async () => {
+    const user = userEvent.setup()
+    const bookings: unknown[] = []
+    stubApi((body) => {
+      bookings.push(body)
+      return Response.json({ ...slots[0], callTypeId: callType.id }, { status: 201 })
+    })
+    renderApp('/booking/intro')
+
+    expect(await screen.findByRole('button', { name: 'Записаться' })).toBeDisabled()
+    await fillForm(user)
+
+    expect(await screen.findByRole('heading', { name: 'Вы записаны на звонок' })).toBeInTheDocument()
+    expect(screen.getByText(/Вводный звонок: понедельник, 14 декабря, 09:00–09:30 \(UTC\+01:00\)/))
+      .toBeInTheDocument()
+    expect(bookings).toEqual([{
+      callTypeId: 'intro',
+      start: slots[0].start,
+      guestName: 'Иван',
+      guestEmail: 'ivan@example.com',
+    }])
+  })
+
+  it('при занятом времени сохраняет поля, обновляет слоты и даёт выбрать другое время', async () => {
+    const user = userEvent.setup()
+    let attempts = 0
+    const slotRequests = stubApi(() => ++attempts === 1
+      ? Response.json({ error: { code: 'SLOT_TAKEN', message: 'Это время уже заняли.' } }, { status: 409 })
+      : Response.json({ ...slots[1], callTypeId: callType.id }, { status: 201 }))
+    renderApp('/booking/intro')
+
+    await fillForm(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Это время уже заняли.')
+    expect(await screen.findByRole('radio', { name: '09:30' })).not.toBeChecked()
+    expect(screen.queryByRole('radio', { name: '09:00' })).not.toBeInTheDocument()
+    expect(slotRequests.count).toBe(2)
+    expect(screen.getByRole('textbox', { name: 'Имя' })).toHaveValue('Иван')
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue('ivan@example.com')
+    expect(screen.getByRole('button', { name: 'Записаться' })).toBeDisabled()
+
+    await user.click(screen.getByRole('radio', { name: '09:30' }))
+    await user.click(screen.getByRole('button', { name: 'Записаться' }))
+    expect(await screen.findByText(/09:30–10:00/)).toBeInTheDocument()
+  })
+
+  it('показывает пояснения по полям и предлагает вернуться к каталогу для недоступного типа', async () => {
+    const user = userEvent.setup()
+    let attempts = 0
+    stubApi(() => ++attempts === 1
+      ? Response.json({
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Проверьте поля записи.',
+          details: [{ field: 'guestEmail', message: 'Проверьте значение поля.' }],
+        },
+      }, { status: 422 })
+      : Response.json({ error: { code: 'CALL_TYPE_NOT_FOUND', message: 'Тип звонка не найден.' } }, { status: 404 }))
+    renderApp('/booking/intro')
+
+    await fillForm(user)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Проверьте поля записи.')
+    expect(alert).toHaveTextContent('Email. Проверьте значение поля.')
+    expect(screen.getByRole('radio', { name: '09:00' })).toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Записаться' }))
+    expect(await screen.findByRole('link', { name: 'Вернуться к типам звонков' }))
+      .toHaveAttribute('href', '/booking')
+  })
+})
+
+describe('Записи Владельца', () => {
+  it('показывает записи с типом звонка, временем и контактами Гостя', async () => {
+    const callType = { id: 'intro', title: 'Вводный звонок', durationMinutes: 30 }
+    vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+      if (request.url.endsWith('/call-types')) return Response.json([callType])
+      return Response.json([{
+        callTypeId: 'intro',
+        start: '2026-12-14T09:00:00+01:00',
+        end: '2026-12-14T09:30:00+01:00',
+        guestName: 'Иван',
+        guestEmail: 'ivan@example.com',
+      }])
+    }))
+    renderApp('/owner')
+
+    const bookings = within(await screen.findByRole('region', { name: 'Предстоящие записи' }))
+    expect(await bookings.findByRole('heading', { name: 'Вводный звонок' })).toBeInTheDocument()
+    expect(bookings.getByText('понедельник, 14 декабря, 09:00–09:30 (UTC+01:00)')).toBeInTheDocument()
+    expect(bookings.getByRole('link', { name: 'ivan@example.com' }))
+      .toHaveAttribute('href', 'mailto:ivan@example.com')
+  })
+
+  it('показывает пустое состояние', async () => {
+    renderApp('/owner')
+    expect(await screen.findByText('Записей пока нет.')).toBeInTheDocument()
+  })
+})
+
