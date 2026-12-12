@@ -1,0 +1,51 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "CreateBooking.json",
+    "type": "object",
+    "properties": {
+        "callTypeId": {
+            "$ref": "#/$defs/CallTypeId"
+        },
+        "start": {
+            "$ref": "#/$defs/Timestamp"
+        },
+        "guestName": {
+            "$ref": "#/$defs/ShortText",
+            "description": "Внешние пробелы удаляются до проверки."
+        },
+        "guestEmail": {
+            "$ref": "#/$defs/GuestEmail",
+            "description": "Внешние пробелы удаляются до проверки."
+        }
+    },
+    "required": [
+        "callTypeId",
+        "start",
+        "guestName",
+        "guestEmail"
+    ],
+    "unevaluatedProperties": {
+        "not": {}
+    },
+    "$defs": {
+        "CallTypeId": {
+            "type": "string",
+            "minLength": 1
+        },
+        "Timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Момент в формате RFC 3339 с указанием смещения. В ответах используется часовой пояс сервиса."
+        },
+        "ShortText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "GuestEmail": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email"
+        }
+    }
+}

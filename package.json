@@ -5,7 +5,7 @@
   "description": "Календарь звонков — упрощённый аналог Cal.com (учебный проект Hexlet)",
   "type": "module",
   "engines": {
-    "node": ">=20.19"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "concurrently -n client,server -c blue,green \"npm:dev:client\" \"npm:dev:server\"",
@@ -19,10 +19,14 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate": "tsp compile spec/main.tsp --config spec/tspconfig.yaml --output-dir .generated-api && node scripts/generate-api.mjs"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "@reduxjs/toolkit": "^2.12.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "react": "^19.2.8",
@@ -32,6 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
@@ -41,6 +46,10 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@types/supertest": "^7.2.1",
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/json-schema": "1.19.0",
+    "@typespec/openapi3": "1.19.0",
     "@vitejs/plugin-react": "^6.1.1",
     "concurrently": "^10.0.5",
     "eslint": "^10.10.0",
