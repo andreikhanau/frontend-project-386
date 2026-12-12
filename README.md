@@ -48,6 +48,7 @@ npm run start:server # запуск собранного бэкенда (пос�
 
 npm run lint         # проверка кода линтером
 npm test             # прогон тестов
+npm run test:e2e     # браузерный сценарий (Playwright, настоящий сервер)
 npm run generate     # обновить артефакты из TypeSpec
 npm run check        # все обязательные проверки (их же запускает CI)
 ```
@@ -143,7 +144,14 @@ Vite проксирует все запросы с `/api` на `http://localhost
 ```bash
 npm test           # однократный прогон
 npm run test:watch # watch-режим
+npm run test:e2e   # браузерный сценарий в e2e/ (Playwright)
 ```
+
+Браузерный сценарий поднимает настоящий бэкенд с `CALENDAR_PRESET=every-day`
+(рабочие часы во все дни) и Vite, затем проходит запись от создания типа до
+конфликта. Перед первым запуском установите браузер:
+`npx playwright install chromium`. Границы тестирования описаны в
+[спецификации](docs/spec/testing.md).
 
 Настройки — в секции `test` файла `vite.config.ts`,
 общие для всех тестов — в `src/setupTests.ts`.
@@ -157,8 +165,9 @@ npm run test:watch # watch-режим
 ### `.github/workflows/ci.yml`
 
 Прогоняется на push в любую ветку, на тегах, при PR и вручную.
-После `npm ci` выполняет `npm run check` на Node 22: повторную генерацию API
-без расхождений, `lint`, сборку с `typecheck` и тесты.
+После `npm ci` ставит Chromium для Playwright и выполняет `npm run check` на
+Node 22: повторную генерацию API без расхождений, `lint`, сборку с `typecheck`,
+тесты Vitest и браузерный сценарий.
 
 ### `.github/workflows/release-please.yml`
 

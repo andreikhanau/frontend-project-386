@@ -3,7 +3,13 @@ import { Temporal } from '@js-temporal/polyfill'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { createApp } from './app.js'
-import { prepareCalendar, type CalendarConfiguration } from './calendarConfig.js'
+import {
+  calendarConfiguration,
+  configurationFromEnv,
+  everyDayConfiguration,
+  prepareCalendar,
+  type CalendarConfiguration,
+} from './calendarConfig.js'
 import { listSlots } from './slots.js'
 
 const configuration: CalendarConfiguration = {
@@ -116,5 +122,14 @@ describe('Публичный профиль и слоты', () => {
     expect(updated.body[0].start).toBe('2026-12-21T09:10:00+01:00')
     const unknown = await api.get('/api/public/call-types/missing/slots').expect(404)
     expect(unknown.body.error.code).toBe('CALL_TYPE_NOT_FOUND')
+  })
+})
+
+describe('Выбор конфигурации по CALENDAR_PRESET', () => {
+  it('по умолчанию берёт будни, для every-day — все дни, неизвестное значение отклоняет', () => {
+    expect(configurationFromEnv(undefined)).toBe(calendarConfiguration)
+    expect(configurationFromEnv('every-day')).toBe(everyDayConfiguration)
+    expect(prepareCalendar(everyDayConfiguration).workingHours.size).toBe(7)
+    expect(() => configurationFromEnv('weekend')).toThrow('CALENDAR_PRESET')
   })
 })

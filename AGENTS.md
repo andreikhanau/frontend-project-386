@@ -30,13 +30,17 @@ npm run dev        # concurrently: клиент + бэкенд
 npm run typecheck  # tsc по обоим tsconfig
 npm run lint       # eslint .
 npm test           # vitest run
+npm run test:e2e   # Playwright: сценарий записи на настоящем сервере
 npm run build      # typecheck + сборка бэкенда и клиента
 npm run generate   # артефакты из TypeSpec: OpenAPI, SDK, серверные типы
 npm run check      # все обязательные проверки, их же запускает CI
 ```
 
 Перед коммитом запускай `npm run check`: дрейф генерации, `lint`, сборка с
-`typecheck` и тесты. По отдельности `lint` и `test` ошибки типов не ловят.
+`typecheck`, тесты Vitest и браузерный сценарий. Перед первым запуском:
+`npx playwright install chromium`. Сценарий сам поднимает бэкенд с
+`CALENDAR_PRESET=every-day` и Vite; если `npm run dev` уже запущен, локально
+используются его серверы. По отдельности `lint` и `test` ошибки типов не ловят.
 
 ## Импорты в backend
 
