@@ -26,6 +26,24 @@ export const calendarConfiguration: CalendarConfiguration = {
   profile: { name: 'Владелец календаря' },
 }
 
+const everyDay = { start: '00:00', end: '24:00' }
+
+/**
+ * Конфигурация для браузерного сценария: рабочие часы круглосуточно во все дни,
+ * чтобы результат не зависел от дня и времени запуска.
+ */
+export const everyDayConfiguration: CalendarConfiguration = {
+  ...calendarConfiguration,
+  workingHours: { 1: everyDay, 2: everyDay, 3: everyDay, 4: everyDay, 5: everyDay, 6: everyDay, 7: everyDay },
+}
+
+/** Выбирает конфигурацию по переменной окружения CALENDAR_PRESET. */
+export function configurationFromEnv(preset = process.env.CALENDAR_PRESET): CalendarConfiguration {
+  if (preset === undefined || preset === '' || preset === 'default') return calendarConfiguration
+  if (preset === 'every-day') return everyDayConfiguration
+  throw new Error(`Неизвестное значение CALENDAR_PRESET: ${preset}`)
+}
+
 function parseClock(value: string): number {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
     throw new Error(`Некорректное время в рабочих часах: ${value}`)

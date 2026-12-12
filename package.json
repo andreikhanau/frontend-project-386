@@ -19,10 +19,11 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate": "tsp compile spec/main.tsp --config spec/tspconfig.yaml --output-dir .generated-api && node scripts/generate-api.mjs",
     "check:generated": "node scripts/check-generated.mjs",
-    "check": "npm run check:generated && npm run lint && npm run build && npm test"
+    "check": "npm run check:generated && npm run lint && npm run build && npm test && npm run test:e2e"
   },
   "dependencies": {
     "@js-temporal/polyfill": "0.5.1",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@hey-api/openapi-ts": "0.99.0",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
