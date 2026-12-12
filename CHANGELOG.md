@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.4.0...v0.5.0) (2026-12-12)
+
+
+### Features
+
+* API записи на звонок и списка записей Владельца ([17be33d](https://github.com/andreikhanau/frontend-project-386/commit/17be33dc600beaa6c1167245284fb8955742efb1)), closes [#23](https://github.com/andreikhanau/frontend-project-386/issues/23)
+* запись на звонок и список записей Владельца в интерфейсе ([b450a5c](https://github.com/andreikhanau/frontend-project-386/commit/b450a5c35dd78266bbdd4cb0bee999628d2badc3)), closes [#23](https://github.com/andreikhanau/frontend-project-386/issues/23)
+* идентификатор типа звонка задаёт Владелец ([ce614b7](https://github.com/andreikhanau/frontend-project-386/commit/ce614b7a98dc4bfc49195026914ade3d29e3e32a)), closes [#31](https://github.com/andreikhanau/frontend-project-386/issues/31)
+
 ## [0.4.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
