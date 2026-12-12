@@ -1,64 +1,23 @@
 import { randomUUID } from 'node:crypto'
-import { createRequire } from 'node:module'
 import type { Temporal } from '@js-temporal/polyfill'
-import { Ajv2020 } from 'ajv/dist/2020.js'
-import express, { type ErrorRequestHandler, type Response } from 'express'
-import type { prepareCalendar } from './calendarConfig.js'
+import express, { type Response } from 'express'
+import type { Calendar } from './calendarConfig.js'
 import schema from './generated/CreateCallType.json' with { type: 'json' }
 import type {
   CallType,
   CreateCallType,
   CreateCallTypeErrors,
   GetPublicCallTypeErrors,
-  MethodNotAllowed,
 } from './generated/types.gen.js'
+import { ajv, fieldErrors, methodNotAllowed, trimFields } from './http.js'
 import { listSlots } from './slots.js'
+import type { Store } from './store.js'
 
-const addFormats: typeof import('ajv-formats').default = createRequire(import.meta.url)('ajv-formats')
-const ajv = new Ajv2020({ allErrors: true })
-addFormats(ajv)
 const validateCallType = ajv.compile<CreateCallType>(schema)
 
-function normalizeBody(body: unknown): unknown {
-  if (body === null || typeof body !== 'object' || !('title' in body) || typeof body.title !== 'string') {
-    return body
-  }
-
-  return { ...body, title: body.title.trim() }
-}
-
-function methodNotAllowed(allow: string) {
-  return (_req: unknown, res: Response<MethodNotAllowed['body']>) => {
-    res.set('Allow', allow).status(405).json({
-      error: { code: 'METHOD_NOT_ALLOWED', message: 'Метод не поддерживается.' },
-    })
-  }
-}
-
-const handleError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
-  if (typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.parse.failed') {
-    const body: CreateCallTypeErrors[400] = {
-      error: { code: 'INVALID_JSON', message: 'Тело запроса должно быть корректным JSON.' },
-    }
-    res.status(400).json(body)
-    return
-  }
-
-  if (typeof error === 'object' && error !== null && 'status' in error &&
-      typeof error.status === 'number' && error.status >= 400 && error.status < 500) {
-    next(error)
-    return
-  }
-
-  const body: CreateCallTypeErrors[500] = {
-    error: { code: 'INTERNAL_ERROR', message: 'Не удалось выполнить запрос.' },
-  }
-  res.status(500).json(body)
-}
-
-export function createCallTypesRouter(calendar: ReturnType<typeof prepareCalendar>, now: () => Temporal.Instant) {
+export function createCallTypesRouter(calendar: Calendar, store: Store, now: () => Temporal.Instant) {
   const router = express.Router()
-  const callTypes = new Map<string, CallType>()
+  const { callTypes } = store
 
   function list(_req: unknown, res: Response<CallType[]>) {
     res.json(Array.from(callTypes.values()))
@@ -67,17 +26,13 @@ export function createCallTypesRouter(calendar: ReturnType<typeof prepareCalenda
   router.route('/owner/call-types')
     .get(list)
     .post(express.json({ strict: false }), (req, res) => {
-      const body = normalizeBody(req.body)
+      const body = trimFields(req.body, ['title'])
       if (!validateCallType(body)) {
         const response: CreateCallTypeErrors[422] = {
           error: {
             code: 'VALIDATION_FAILED',
             message: 'Проверьте поля типа звонка.',
-            details: validateCallType.errors?.map((error) => ({
-              field: error.instancePath.slice(1) ||
-                String(error.params.missingProperty ?? error.params.unevaluatedProperty ?? ''),
-              message: 'Проверьте значение поля.',
-            })).filter(({ field }) => field !== ''),
+            details: fieldErrors(validateCallType.errors),
           },
         }
         res.status(422).json(response)
@@ -116,7 +71,8 @@ export function createCallTypesRouter(calendar: ReturnType<typeof prepareCalenda
     .get((req, res) => {
       const callType = findCallType(req.params.callTypeId, res)
       if (callType) {
-        res.set('Cache-Control', 'no-store').json(listSlots(calendar, callType.durationMinutes, now()))
+        res.set('Cache-Control', 'no-store')
+          .json(listSlots(calendar, callType.durationMinutes, now(), store.bookings))
       }
     })
     .all(methodNotAllowed('GET, HEAD'))
@@ -127,6 +83,5 @@ export function createCallTypesRouter(calendar: ReturnType<typeof prepareCalenda
     })
     .all(methodNotAllowed('GET, HEAD'))
 
-  router.use(handleError)
   return router
 }
