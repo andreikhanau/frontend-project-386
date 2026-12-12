@@ -54,7 +54,7 @@ npm run generate     # обновить артефакты из TypeSpec
 После `npm run dev` откройте [страницу Владельца](http://localhost:5173/owner),
 создайте тип звонка, выберите его в [каталоге](http://localhost:5173/booking)
 и выберите свободный слот.
-Типы хранятся в памяти и сбрасываются при перезапуске бэкенда.
+Типы звонков и записи хранятся в памяти и сбрасываются при перезапуске бэкенда.
 
 Профиль, часовой пояс и рабочие интервалы задаются в
 [`backend/calendarConfig.ts`](backend/calendarConfig.ts). По умолчанию
@@ -83,6 +83,8 @@ Vite проксирует все запросы с `/api` на `http://localhost
 | `GET` | `/api/public/call-types/{callTypeId}` | Выбранный тип звонка |
 | `GET` | `/api/public/call-types/{callTypeId}/slots` | Свободные слоты на 14 календарных дней |
 | `GET` | `/api/public/profile` | Профиль Владельца |
+| `POST` | `/api/public/bookings` | Запись на звонок |
+| `GET` | `/api/owner/bookings` | Незавершённые записи Владельца |
 
 ## Структура проекта
 

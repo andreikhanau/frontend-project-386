@@ -54,3 +54,5 @@ export function prepareCalendar(config: CalendarConfiguration) {
   const profile: Profile = description ? { name, description } : { name }
   return { profile, workingHours, timeZone: config.timeZone }
 }
+
+export type Calendar = ReturnType<typeof prepareCalendar>
