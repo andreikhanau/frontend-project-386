@@ -58,15 +58,20 @@ describe('Запись на звонок', () => {
     }])
   })
 
-  it('допускает примыкание и отклоняет пересечение с записью другого типа', async () => {
+  it('отклоняет частичное наложение встреч разной длительности и допускает примыкание', async () => {
     const { api, book } = await setup(60)
     await api.post('/api/owner/call-types').send({ id: 'short', title: 'Короткий', durationMinutes: 30 }).expect(201)
 
-    await book('2026-12-14T09:00:00+01:00').expect(201)
-    const overlap = await book('2026-12-14T09:30:00+01:00', { callTypeId: 'short' }).expect(409)
+    // Встреча на 60 минут в 10:00 и встреча на 30 минут в 10:30 частично накладываются.
+    await book('2026-12-14T10:00:00+01:00').expect(201)
+    const overlap = await book('2026-12-14T10:30:00+01:00', { callTypeId: 'short' }).expect(409)
     expect(overlap.body.error.code).toBe('SLOT_TAKEN')
-    await book('2026-12-14T10:00:00+01:00', { callTypeId: 'short' }).expect(201)
-    await book('2026-12-14T10:30:00+01:00', { callTypeId: 'short' }).expect(201)
+    // Занятое время не предлагается как свободное и для другого типа.
+    const slots = await api.get('/api/public/call-types/short/slots').expect(200)
+    expect(slots.body.map(({ start }: { start: string }) => start).filter((start: string) => start.startsWith('2026-12-14')))
+      .toEqual(['2026-12-14T09:00:00+01:00', '2026-12-14T09:30:00+01:00'])
+    // Примыкание вплотную до начала занятого интервала допустимо.
+    await book('2026-12-14T09:30:00+01:00', { callTypeId: 'short' }).expect(201)
   })
 
   it('из конкурентных запросов на пересекающиеся интервалы создаёт ровно одну запись', async () => {
