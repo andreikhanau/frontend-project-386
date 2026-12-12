@@ -1,0 +1,777 @@
+openapi: 3.1.0
+info:
+  title: Календарь звонков
+  version: 0.0.0
+tags: []
+paths:
+  /api/owner/bookings:
+    get:
+      operationId: listOwnerBookings
+      description: Записи с end > now в порядке возрастания start. Конец рассчитывается по длительности типа звонка.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnerBooking'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+  /api/owner/call-types:
+    get:
+      operationId: listOwnerCallTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CallType'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+    post:
+      operationId: createCallType
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          headers:
+            Location:
+              required: true
+              description: Путь /api/public/call-types/{callTypeId} созданного типа звонка.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INVALID_JSON
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION_FAILED
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                      details:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FieldError'
+                    required:
+                      - code
+                      - message
+                    unevaluatedProperties:
+                      not: {}
+                required:
+                  - error
+                unevaluatedProperties:
+                  not: {}
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCallType'
+  /api/public/bookings:
+    post:
+      operationId: createBooking
+      description: Проверяет актуальность слота. Проверка пересечений и создание записи атомарны.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingConfirmation'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INVALID_JSON
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - CALL_TYPE_NOT_FOUND
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - SLOT_TAKEN
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      error:
+                        type: object
+                        properties:
+                          code:
+                            type: string
+                            enum:
+                              - VALIDATION_FAILED
+                          message:
+                            type: string
+                            description: Понятное пользователю сообщение на русском языке.
+                          details:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/FieldError'
+                        required:
+                          - code
+                          - message
+                        unevaluatedProperties:
+                          not: {}
+                    required:
+                      - error
+                    unevaluatedProperties:
+                      not: {}
+                  - type: object
+                    required:
+                      - error
+                    properties:
+                      error:
+                        type: object
+                        required:
+                          - code
+                          - message
+                        properties:
+                          code:
+                            type: string
+                            enum:
+                              - SLOT_STARTED
+                              - SLOT_OUTSIDE_WINDOW
+                              - SLOT_OUTSIDE_WORKING_HOURS
+                              - SLOT_OFF_GRID
+                          message:
+                            type: string
+                            description: Понятное пользователю сообщение на русском языке.
+                        unevaluatedProperties:
+                          not: {}
+                    unevaluatedProperties:
+                      not: {}
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBooking'
+  /api/public/call-types:
+    get:
+      operationId: listPublicCallTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CallType'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+  /api/public/call-types/{callTypeId}:
+    get:
+      operationId: getPublicCallType
+      parameters:
+        - name: callTypeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CallTypeId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallType'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - CALL_TYPE_NOT_FOUND
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+  /api/public/call-types/{callTypeId}/slots:
+    get:
+      operationId: listSlots
+      description: Свободные слоты в текущем окне, в порядке возрастания start.
+      parameters:
+        - name: callTypeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CallTypeId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - CALL_TYPE_NOT_FOUND
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+  /api/public/profile:
+    get:
+      operationId: getPublicProfile
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: object
+                    required:
+                      - code
+                      - message
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INTERNAL_ERROR
+                      message:
+                        type: string
+                        description: Понятное пользователю сообщение на русском языке.
+                    unevaluatedProperties:
+                      not: {}
+                unevaluatedProperties:
+                  not: {}
+components:
+  schemas:
+    BookingConfirmation:
+      type: object
+      required:
+        - callTypeId
+      properties:
+        callTypeId:
+          $ref: '#/components/schemas/CallTypeId'
+      allOf:
+        - $ref: '#/components/schemas/Slot'
+    CallType:
+      type: object
+      required:
+        - title
+        - durationMinutes
+        - id
+      properties:
+        title:
+          $ref: '#/components/schemas/ShortText'
+          description: Внешние пробелы удаляются до проверки.
+        description:
+          type: string
+        durationMinutes:
+          $ref: '#/components/schemas/DurationMinutes'
+        id:
+          $ref: '#/components/schemas/CallTypeId'
+      unevaluatedProperties:
+        not: {}
+    CallTypeId:
+      type: string
+      minLength: 1
+    CreateBooking:
+      type: object
+      required:
+        - callTypeId
+        - start
+        - guestName
+        - guestEmail
+      properties:
+        callTypeId:
+          $ref: '#/components/schemas/CallTypeId'
+        start:
+          $ref: '#/components/schemas/Timestamp'
+        guestName:
+          $ref: '#/components/schemas/ShortText'
+          description: Внешние пробелы удаляются до проверки.
+        guestEmail:
+          $ref: '#/components/schemas/GuestEmail'
+          description: Внешние пробелы удаляются до проверки.
+      unevaluatedProperties:
+        not: {}
+    CreateCallType:
+      type: object
+      required:
+        - title
+        - durationMinutes
+      properties:
+        title:
+          $ref: '#/components/schemas/ShortText'
+          description: Внешние пробелы удаляются до проверки.
+        description:
+          type: string
+        durationMinutes:
+          $ref: '#/components/schemas/DurationMinutes'
+      unevaluatedProperties:
+        not: {}
+    DurationMinutes:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 480
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      unevaluatedProperties:
+        not: {}
+    GuestEmail:
+      type: string
+      maxLength: 254
+      format: email
+    MethodNotAllowed:
+      type: object
+      unevaluatedProperties:
+        not: {}
+      allOf:
+        - type: object
+          required:
+            - body
+          properties:
+            body:
+              type: object
+              required:
+                - error
+              properties:
+                error:
+                  type: object
+                  required:
+                    - code
+                    - message
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                        - METHOD_NOT_ALLOWED
+                    message:
+                      type: string
+                      description: Понятное пользователю сообщение на русском языке.
+                  unevaluatedProperties:
+                    not: {}
+              unevaluatedProperties:
+                not: {}
+      description: Ошибка диспетчеризации неподдерживаемого метода на известном маршруте API.
+    OwnerBooking:
+      type: object
+      required:
+        - guestName
+        - guestEmail
+      properties:
+        guestName:
+          $ref: '#/components/schemas/ShortText'
+        guestEmail:
+          $ref: '#/components/schemas/GuestEmail'
+      unevaluatedProperties:
+        not: {}
+      allOf:
+        - $ref: '#/components/schemas/BookingConfirmation'
+    Profile:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+      unevaluatedProperties:
+        not: {}
+    RouteNotFound:
+      type: object
+      unevaluatedProperties:
+        not: {}
+      allOf:
+        - type: object
+          required:
+            - body
+          properties:
+            body:
+              type: object
+              required:
+                - error
+              properties:
+                error:
+                  type: object
+                  required:
+                    - code
+                    - message
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                        - ROUTE_NOT_FOUND
+                    message:
+                      type: string
+                      description: Понятное пользователю сообщение на русском языке.
+                  unevaluatedProperties:
+                    not: {}
+              unevaluatedProperties:
+                not: {}
+      description: Ошибка диспетчеризации неизвестного маршрута API.
+    ShortText:
+      type: string
+      minLength: 1
+      maxLength: 100
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          $ref: '#/components/schemas/Timestamp'
+        end:
+          $ref: '#/components/schemas/Timestamp'
+    Timestamp:
+      type: string
+      format: date-time
+      description: Момент в формате RFC 3339 с указанием смещения. В ответах используется часовой пояс сервиса.

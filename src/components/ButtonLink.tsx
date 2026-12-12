@@ -11,6 +11,7 @@ interface ButtonLinkProps {
   readonly children: ReactNode
   /** Оформление: основное действие или второстепенный переход. */
   readonly variant?: ButtonVariant
+  readonly ariaLabel?: string
 }
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
@@ -23,9 +24,9 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
  *
  * Ссылка, а не `<button>`: это навигация, а не действие над данными.
  */
-function ButtonLink({ to, children, variant = 'primary' }: ButtonLinkProps) {
+function ButtonLink({ to, children, variant = 'primary', ariaLabel }: ButtonLinkProps) {
   return (
-    <Link to={to} className={`${styles.button} ${VARIANT_CLASS[variant]}`}>
+    <Link to={to} aria-label={ariaLabel} className={`${styles.button} ${VARIANT_CLASS[variant]}`}>
       {children}
     </Link>
   )

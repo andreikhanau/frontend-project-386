@@ -32,6 +32,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check generated API
+        run: |
+          npm run generate
+          git diff --exit-code -- docs/api src/api/generated backend/generated
+          test -z "$(git ls-files --others --exclude-standard -- docs/api src/api/generated backend/generated)"
+
       - name: Lint
         run: npm run lint
 

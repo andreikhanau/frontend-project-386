@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { apiClient } from '../api/client'
+import { createCallType, listOwnerCallTypes, type FieldError } from '../api/generated'
+import { useApiQuery } from '../api/useApiQuery'
+import CallTypeSummary from '../components/CallTypeSummary'
+import styles from './OwnerPage.module.css'
+
+const loadCallTypes = (signal: AbortSignal) => listOwnerCallTypes({ client: apiClient, signal })
+
+type Submission =
+  | { status: 'idle' | 'saving' | 'saved' }
+  | { status: 'error'; message: string; details?: FieldError[] }
+
+const fieldNames: Record<string, string> = {
+  title: 'Название',
+  description: 'Описание',
+  durationMinutes: 'Длительность',
+}
+
+function OwnerPage() {
+  const { state, reload } = useApiQuery(loadCallTypes)
+  const [submission, setSubmission] = useState<Submission>({ status: 'idle' })
+  const saveRequest = useRef<AbortController | null>(null)
+
+  useEffect(() => () => saveRequest.current?.abort(), [])
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saveRequest.current) return
+
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const duration = String(fields.get('durationMinutes'))
+    const description = String(fields.get('description'))
+    const controller = new AbortController()
+    saveRequest.current = controller
+    setSubmission({ status: 'saving' })
+
+    try {
+      const { data, error } = await createCallType({
+        client: apiClient,
+        signal: controller.signal,
+        body: {
+          title: String(fields.get('title')),
+          durationMinutes: duration === '' ? Number.NaN : Number(duration),
+          ...(description === '' ? {} : { description }),
+        },
+      })
+      if (controller.signal.aborted) return
+
+      if (data) {
+        form.reset()
+        setSubmission({ status: 'saved' })
+        reload()
+      } else {
+        const failure = error?.error
+        setSubmission({
+          status: 'error',
+          message: failure?.message ?? 'Не удалось создать тип звонка.',
+          details: failure?.code === 'VALIDATION_FAILED' ? failure.details : undefined,
+        })
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setSubmission({ status: 'error', message: 'Не удалось связаться с сервером.' })
+      }
+    } finally {
+      saveRequest.current = null
+    }
+  }
+
+  return (
+    <section className={styles.page}>
+      <h1>Типы звонков</h1>
+      <div className={styles.columns}>
+        <section className={styles.panel}>
+          <h2>Создать тип звонка</h2>
+          <form className={styles.form} onSubmit={handleSubmit}>
+            <label>
+              Название
+              <input name="title" />
+            </label>
+            <label>
+              Описание
+              <textarea name="description" rows={3} />
+            </label>
+            <label>
+              Длительность, мин.
+              <input name="durationMinutes" type="number" step="any" />
+            </label>
+            <button type="submit" disabled={submission.status === 'saving'}>
+              {submission.status === 'saving' ? 'Сохраняем…' : 'Создать'}
+            </button>
+            {submission.status === 'saved' && <p role="status">Тип звонка создан.</p>}
+            {submission.status === 'error' && (
+              <div role="alert" className={styles.error}>
+                <p>{submission.message}</p>
+                {submission.details && submission.details.length > 0 && (
+                  <ul>
+                    {submission.details.map(({ field, message }, index) => (
+                      <li key={`${field}-${index}`}>{fieldNames[field] ?? field}. {message}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </form>
+        </section>
+        <section className={styles.panel}>
+          <h2>Созданные типы</h2>
+          {state.status === 'loading' && <p role="status">Загружаем типы звонков…</p>}
+          {state.status === 'error' && (
+            <>
+              <p role="alert" className={styles.error}>{state.message}</p>
+              <button type="button" onClick={reload}>Обновить список</button>
+            </>
+          )}
+          {state.status === 'ready' && (state.data.length === 0 ? (
+            <p>Созданных типов пока нет.</p>
+          ) : (
+            <ul className={styles.list}>
+              {state.data.map((callType) => (
+                <li key={callType.id}>
+                  <h3>{callType.title}</h3>
+                  <CallTypeSummary callType={callType} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </section>
+      </div>
+    </section>
+  )
+}
+
+export default OwnerPage

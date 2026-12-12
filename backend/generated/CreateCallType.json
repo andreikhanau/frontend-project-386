@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "CreateCallType.json",
+    "type": "object",
+    "properties": {
+        "title": {
+            "$ref": "#/$defs/ShortText",
+            "description": "Внешние пробелы удаляются до проверки."
+        },
+        "description": {
+            "type": "string"
+        },
+        "durationMinutes": {
+            "$ref": "#/$defs/DurationMinutes"
+        }
+    },
+    "required": [
+        "title",
+        "durationMinutes"
+    ],
+    "unevaluatedProperties": {
+        "not": {}
+    },
+    "$defs": {
+        "ShortText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "DurationMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 480
+        }
+    }
+}
