@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const reuseExistingServer = !process.env.CI
+const deployedUrl = process.env.PLAYWRIGHT_BASE_URL
 
 /**
  * Браузерный сценарий с настоящим бэкендом и клиентом (docs/spec/testing.md).
@@ -13,11 +14,11 @@ export default defineConfig({
   retries: 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: deployedUrl ?? 'http://localhost:5173',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: [
+  webServer: deployedUrl ? undefined : [
     {
       command: 'npx tsx backend/index.ts',
       url: 'http://localhost:3001/api/health',
