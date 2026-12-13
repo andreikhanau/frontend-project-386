@@ -76,6 +76,39 @@ npm run check        # все обязательные проверки (их ж
 Vite проксирует все запросы с `/api` на `http://localhost:3001`
 (настройка в `vite.config.ts`).
 
+## Docker и Render
+
+```bash
+docker build -t call-calendar .
+docker run --rm -e PORT=8080 -p 127.0.0.1:8080:8080 call-calendar
+```
+
+Откройте [приложение](http://localhost:8080) или
+[страницу Владельца](http://localhost:8080/owner). Express раздаёт
+собранный клиент и API по одному порту. В контейнере используется значение
+`PORT`, а по умолчанию — `10000`. Готовность проверяется через
+`GET /api/health`. Типы звонков и записи хранятся в памяти процесса
+и сбрасываются при перезапуске контейнера.
+
+Для Render в [`render.yaml`](render.yaml) задан бесплатный Web Service
+с Docker, веткой `main` и проверкой готовности. После простоя Render может
+остановить экземпляр, поэтому первый запрос после паузы отвечает дольше.
+
+### Подключение Render MCP к Codex
+
+1. Выполните `codex mcp add render --url https://mcp.render.com/mcp --oauth-client-id codex`
+   и подтвердите вход в открывшемся браузере. Для повторного входа используйте
+   `codex mcp login render`.
+2. [Шаблон конфигурации](docs/render-mcp.toml.example) можно использовать в
+   `.codex/config.toml`. Для входа по ключу укажите имя переменной
+   `RENDER_API_KEY` в настройке `bearer_token_env_var` и передайте значение в
+   окружении процесса Codex. Файл конфигурации с локальными настройками
+   игнорируется Git. OAuth-сессия хранится вне репозитория.
+3. Выберите рабочее пространство Render и попросите Codex создать бесплатный
+   Docker Web Service из `main` с проверкой `/api/health`.
+
+[Документация Render MCP](https://render.com/docs/mcp-server)
+
 ### API
 
 | Метод | Путь | Ответ |

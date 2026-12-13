@@ -1,0 +1,13 @@
+.git
+.agents
+.codex
+.aws
+.env
+.env.*
+*.local
+*.log
+**/node_modules
+**/dist
+.generated-api
+playwright-report
+test-results

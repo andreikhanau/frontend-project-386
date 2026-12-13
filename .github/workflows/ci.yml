@@ -38,6 +38,14 @@ jobs:
       - name: Check
         run: npm run check
 
+      - name: Build and test Docker image
+        run: |
+          docker build -t call-calendar:test .
+          container=$(docker run -d -e PORT=38173 -e CALENDAR_PRESET=every-day -p 127.0.0.1:38173:38173 call-calendar:test)
+          trap 'docker logs "$container"; docker rm -f "$container"' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:38173/api/health
+          PLAYWRIGHT_BASE_URL=http://127.0.0.1:38173 npm run test:e2e
+
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7

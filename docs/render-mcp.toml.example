@@ -1,0 +1,5 @@
+[mcp_servers.render]
+url = "https://mcp.render.com/mcp"
+oauth_client_id = "codex"
+# При входе по API-ключу задайте переменную в окружении процесса Codex.
+# bearer_token_env_var = "RENDER_API_KEY"
