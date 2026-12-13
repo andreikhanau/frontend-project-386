@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.5.0...v0.6.0) (2026-12-13)
+
+
+### Features
+
+* запуск календаря в Docker по PORT ([#43](https://github.com/andreikhanau/frontend-project-386/issues/43)) ([08104fd](https://github.com/andreikhanau/frontend-project-386/commit/08104fda33deedb0d0c401b4de26a95aa60132ab))
+* запуск календаря в Docker по PORT ([#43](https://github.com/andreikhanau/frontend-project-386/issues/43)) ([a3e41af](https://github.com/andreikhanau/frontend-project-386/commit/a3e41afa957f17a42743a7341d1be086496bb6c8))
+
+
+### Bug Fixes
+
+* дождаться контейнера и обновить runtime-зависимости ([#43](https://github.com/andreikhanau/frontend-project-386/issues/43)) ([2c16bbd](https://github.com/andreikhanau/frontend-project-386/commit/2c16bbd611ceca7a2a2f5d951ec01a36f1ca65e4))
+
 ## [0.5.0](https://github.com/andreikhanau/frontend-project-386/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
