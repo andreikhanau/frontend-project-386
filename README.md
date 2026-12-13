@@ -78,6 +78,9 @@ Vite проксирует все запросы с `/api` на `http://localhost
 
 ## Docker и Render
 
+Публичная версия — [Календарь звонков на Render](https://call-calendar-hexlet.onrender.com).
+На демосайте используются тестовые имена и email.
+
 ```bash
 docker build -t call-calendar .
 docker run --rm -e PORT=8080 -p 127.0.0.1:8080:8080 call-calendar
@@ -109,7 +112,7 @@ docker run --rm -e PORT=8080 -p 127.0.0.1:8080:8080 call-calendar
 
 [Документация Render MCP](https://render.com/docs/mcp-server)
 
-### API
+## API
 
 | Метод | Путь | Ответ |
 |---|---|---|
