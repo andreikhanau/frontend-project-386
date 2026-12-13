@@ -58,11 +58,11 @@ describe('Запись на звонок', () => {
     }])
   })
 
-  it('отклоняет частичное наложение встреч разной длительности и допускает примыкание', async () => {
+  it('отклоняет частичное наложение звонков разной длительности и допускает примыкание', async () => {
     const { api, book } = await setup(60)
     await api.post('/api/owner/call-types').send({ id: 'short', title: 'Короткий', durationMinutes: 30 }).expect(201)
 
-    // Встреча на 60 минут в 10:00 и встреча на 30 минут в 10:30 частично накладываются.
+    // Звонок на 60 минут в 10:00 и звонок на 30 минут в 10:30 частично накладываются.
     await book('2026-12-14T10:00:00+01:00').expect(201)
     const overlap = await book('2026-12-14T10:30:00+01:00', { callTypeId: 'short' }).expect(409)
     expect(overlap.body.error.code).toBe('SLOT_TAKEN')

@@ -39,9 +39,6 @@ export interface ContractResponse {
   headers: Record<string, string | string[] | undefined>
 }
 
-/** Пары «операция → код ответа», которые тесты реально получили от сервера. */
-export const observed = new Set<string>()
-
 /** Все объявленные в контракте пары, кроме 500, которую нельзя вызвать штатно. */
 export function declaredResponses() {
   return Object.values(document.paths)
@@ -84,11 +81,11 @@ export function expectContract(method: string, pathTemplate: string, response: C
     }
   }
 
-  const contentType = String(response.headers['content-type'] ?? '')
+  const contentType = String(response.headers['content-type'] ?? '').split(';', 1)[0].trim().toLowerCase()
   if (!declared.content) {
     if (contentType !== '') throw new Error(`${label}: контракт не объявляет тело, а сервер вернул ${contentType}`)
   } else {
-    if (!contentType.startsWith('application/json')) {
+    if (contentType !== 'application/json') {
       throw new Error(`${label}: ожидался application/json, получен «${contentType}»`)
     }
     if (!declared.content['application/json']) {
@@ -97,7 +94,7 @@ export function expectContract(method: string, pathTemplate: string, response: C
     validate(`${documentId}#/${pointer(...responsePointer, 'content', 'application/json', 'schema')}`,
       response.body, label)
   }
-  observed.add(label)
+  return label
 }
 
 /** Служебные ответы маршрутизации описаны в контракте отдельными моделями. */
